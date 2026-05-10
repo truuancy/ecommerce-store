@@ -1,12 +1,16 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { products } from "@/lib/products";
+import { products, categories } from "@/lib/products";
 import ProductGrid from "@/components/product-grid";
 
 export default function FilteredProductGrid() {
   const searchParams = useSearchParams();
-  const category = searchParams.get("category") || "All";
+  const rawCategory = searchParams.get("category") || "All";
+
+  const category = (categories as readonly string[]).includes(rawCategory)
+    ? rawCategory
+    : "All";
 
   const filtered =
     category === "All"

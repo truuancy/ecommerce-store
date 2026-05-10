@@ -10,12 +10,15 @@ export function generateStaticParams() {
   }));
 }
 
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (!SLUG_PATTERN.test(slug)) return { title: "Product Not Found" };
   const product = getProductBySlug(slug);
   if (!product) return { title: "Product Not Found" };
   return {
@@ -30,6 +33,7 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (!SLUG_PATTERN.test(slug)) notFound();
   const product = getProductBySlug(slug);
 
   if (!product) {

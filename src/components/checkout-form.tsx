@@ -5,9 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/cart-context";
 
+const MAX_FIELD_LENGTH = 200;
+
+function sanitizeInput(value: string): string {
+  return value.replace(/[<>]/g, "");
+}
+
 export default function CheckoutForm() {
   const { items, totalPrice, clearCart } = useCart();
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (items.length === 0 && !submitted) {
     return (
@@ -61,15 +68,55 @@ export default function CheckoutForm() {
     );
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    const email = sanitizeInput(String(formData.get("email") || ""));
+    const firstName = sanitizeInput(String(formData.get("firstName") || ""));
+    const lastName = sanitizeInput(String(formData.get("lastName") || ""));
+    const address = sanitizeInput(String(formData.get("address") || ""));
+    const city = sanitizeInput(String(formData.get("city") || ""));
+    const state = sanitizeInput(String(formData.get("state") || ""));
+    const zip = sanitizeInput(String(formData.get("zip") || ""));
+
+    if (
+      !email ||
+      !firstName ||
+      !lastName ||
+      !address ||
+      !city ||
+      !state ||
+      !zip
+    ) {
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (
+      email.length > MAX_FIELD_LENGTH ||
+      firstName.length > MAX_FIELD_LENGTH ||
+      lastName.length > MAX_FIELD_LENGTH ||
+      address.length > MAX_FIELD_LENGTH
+    ) {
+      setIsSubmitting(false);
+      return;
+    }
+
     clearCart();
     setSubmitted(true);
   }
 
+  const inputClasses =
+    "mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none";
+
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" autoComplete="on">
         <div>
           <h2 className="text-lg font-semibold text-zinc-900">
             Contact Information
@@ -85,8 +132,11 @@ export default function CheckoutForm() {
               <input
                 type="email"
                 id="email"
+                name="email"
                 required
-                className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                maxLength={MAX_FIELD_LENGTH}
+                autoComplete="email"
+                className={inputClasses}
                 placeholder="you@example.com"
               />
             </div>
@@ -109,8 +159,11 @@ export default function CheckoutForm() {
                 <input
                   type="text"
                   id="firstName"
+                  name="firstName"
                   required
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  maxLength={100}
+                  autoComplete="given-name"
+                  className={inputClasses}
                 />
               </div>
               <div>
@@ -123,8 +176,11 @@ export default function CheckoutForm() {
                 <input
                   type="text"
                   id="lastName"
+                  name="lastName"
                   required
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  maxLength={100}
+                  autoComplete="family-name"
+                  className={inputClasses}
                 />
               </div>
             </div>
@@ -138,8 +194,11 @@ export default function CheckoutForm() {
               <input
                 type="text"
                 id="address"
+                name="address"
                 required
-                className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                maxLength={MAX_FIELD_LENGTH}
+                autoComplete="street-address"
+                className={inputClasses}
               />
             </div>
             <div className="grid grid-cols-3 gap-4">
@@ -153,8 +212,11 @@ export default function CheckoutForm() {
                 <input
                   type="text"
                   id="city"
+                  name="city"
                   required
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  maxLength={100}
+                  autoComplete="address-level2"
+                  className={inputClasses}
                 />
               </div>
               <div>
@@ -167,8 +229,11 @@ export default function CheckoutForm() {
                 <input
                   type="text"
                   id="state"
+                  name="state"
                   required
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  maxLength={50}
+                  autoComplete="address-level1"
+                  className={inputClasses}
                 />
               </div>
               <div>
@@ -181,8 +246,13 @@ export default function CheckoutForm() {
                 <input
                   type="text"
                   id="zip"
+                  name="zip"
                   required
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  maxLength={10}
+                  pattern="[0-9A-Za-z\s\-]{3,10}"
+                  title="Enter a valid postal code"
+                  autoComplete="postal-code"
+                  className={inputClasses}
                 />
               </div>
             </div>
@@ -193,6 +263,9 @@ export default function CheckoutForm() {
           <h2 className="text-lg font-semibold text-zinc-900">
             Payment Details
           </h2>
+          <p className="mt-1 text-xs text-zinc-400">
+            Demo only — no real payment is processed.
+          </p>
           <div className="mt-4 space-y-4">
             <div>
               <label
@@ -204,9 +277,15 @@ export default function CheckoutForm() {
               <input
                 type="text"
                 id="cardNumber"
+                name="cardNumber"
                 required
+                inputMode="numeric"
+                pattern="[0-9\s]{13,19}"
+                maxLength={19}
+                title="Enter a valid card number (13-19 digits)"
                 placeholder="1234 5678 9012 3456"
-                className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                autoComplete="cc-number"
+                className={inputClasses}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -220,9 +299,14 @@ export default function CheckoutForm() {
                 <input
                   type="text"
                   id="expiry"
+                  name="expiry"
                   required
+                  pattern="(0[1-9]|1[0-2])\/[0-9]{2}"
+                  maxLength={5}
+                  title="Enter expiry as MM/YY"
                   placeholder="MM/YY"
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  autoComplete="cc-exp"
+                  className={inputClasses}
                 />
               </div>
               <div>
@@ -233,11 +317,17 @@ export default function CheckoutForm() {
                   CVC
                 </label>
                 <input
-                  type="text"
+                  type="password"
                   id="cvc"
+                  name="cvc"
                   required
-                  placeholder="123"
-                  className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 focus:outline-none"
+                  inputMode="numeric"
+                  pattern="[0-9]{3,4}"
+                  maxLength={4}
+                  title="Enter 3 or 4 digit security code"
+                  placeholder="***"
+                  autoComplete="cc-csc"
+                  className={inputClasses}
                 />
               </div>
             </div>
@@ -246,9 +336,10 @@ export default function CheckoutForm() {
 
         <button
           type="submit"
-          className="w-full rounded-full bg-zinc-900 py-4 text-base font-medium text-white transition-colors hover:bg-zinc-700"
+          disabled={isSubmitting}
+          className="w-full rounded-full bg-zinc-900 py-4 text-base font-medium text-white transition-colors hover:bg-zinc-700 disabled:bg-zinc-400 disabled:cursor-not-allowed"
         >
-          Place Order — ${totalPrice.toFixed(2)}
+          {isSubmitting ? "Processing..." : `Place Order — $${totalPrice.toFixed(2)}`}
         </button>
       </form>
 

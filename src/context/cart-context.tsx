@@ -3,6 +3,9 @@
 import { createContext, useContext, useState, useCallback, useMemo } from "react";
 import type { Product } from "@/lib/products";
 
+const MAX_ITEM_QUANTITY = 99;
+const MAX_CART_ITEMS = 50;
+
 export interface CartItem {
   product: Product;
   quantity: number;
@@ -27,12 +30,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
+        if (existing.quantity >= MAX_ITEM_QUANTITY) return prev;
         return prev.map((item) =>
           item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: Math.min(item.quantity + 1, MAX_ITEM_QUANTITY) }
             : item
         );
       }
+      if (prev.length >= MAX_CART_ITEMS) return prev;
       return [...prev, { product, quantity: 1 }];
     });
   }, []);
@@ -42,13 +47,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
-    if (quantity <= 0) {
+    const safeQuantity = Math.floor(quantity);
+    if (safeQuantity <= 0) {
       setItems((prev) => prev.filter((item) => item.product.id !== productId));
       return;
     }
+    const clampedQuantity = Math.min(safeQuantity, MAX_ITEM_QUANTITY);
     setItems((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
+        item.product.id === productId
+          ? { ...item, quantity: clampedQuantity }
+          : item
       )
     );
   }, []);
@@ -64,7 +73,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalPrice = useMemo(
     () =>
-      items.reduce((sum, item) => sum + item.product.price * item.quantity, 0),
+      Math.round(
+        items.reduce(
+          (sum, item) => sum + item.product.price * item.quantity,
+          0
+        ) * 100
+      ) / 100,
     [items]
   );
 

@@ -17,7 +17,16 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "STORE — Modern Ecommerce",
-  description: "Shop the latest products at great prices. Free shipping on all orders.",
+  description:
+    "Shop the latest products at great prices. Free shipping on all orders.",
+  referrer: "strict-origin-when-cross-origin",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  other: {
+    "X-DNS-Prefetch-Control": "on",
+  },
 };
 
 export default function RootLayout({
